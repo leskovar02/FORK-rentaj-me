@@ -1,36 +1,43 @@
+# IME CEVOVODA
 name: CI/CD
 
+# SPROŽILCI: PR IN PUSH NA MAIN
 on:
   pull_request:
     branches: [main]
   push:
     branches: [main]
 
-# Nov zagon na PR prekine prejšnjega; namestitve na main se ne prekinjajo.
+# NOV ZAGON NA PR PREKINE PREJŠNJEGA, DEPLOY NA MAIN SE NE PREKINE
 concurrency:
   group: ci-cd-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# PRIVZETO SAMO BRANJE REPOZITORIJA
 permissions:
   contents: read
 
+# SKUPNE SPREMENLJIVKE ZA VSE JOBE
 env:
   NODE_VERSION: 24
   PRISMA_HIDE_UPDATE_MESSAGE: 'true'
   BACKEND_IMAGE: ghcr.io/${{ github.repository_owner }}/rentaj-me-backend
 
 jobs:
+  # LINT: PREVERJANJE SLOGA IN KAKOVOSTI KODE
   lint:
     name: lint
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      # prisma.config.js zahteva DATABASE_URL; za generiranje odjemalca povezava ni potrebna.
+      # LAŽNA BAZA, POTREBNA LE ZA PRISMA GENERATE
       DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
 
     steps:
+      # PRENOS KODE
       - uses: actions/checkout@v5
 
+      # NODE.JS S PREDPOMNJENJEM NPM
       - uses: actions/setup-node@v5
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -39,72 +46,83 @@ jobs:
             backend/package-lock.json
             frontend/package-lock.json
 
+      # BACKEND ODVISNOSTI IN PRISMA ODJEMALEC
       - name: Backend – namesti odvisnosti
         working-directory: backend
         run: |
           npm ci
           npx prisma generate
 
+      # BACKEND ESLINT
       - name: Backend – ESLint
         working-directory: backend
         run: npm run lint
 
+      # BACKEND OBLIKOVANJE KODE
       - name: Backend – Prettier
         working-directory: backend
         run: npm run format:check
 
+      # FRONTEND ODVISNOSTI
       - name: Frontend – namesti odvisnosti
         working-directory: frontend
         run: npm ci
 
+      # FRONTEND ESLINT
       - name: Frontend – ESLint
         working-directory: frontend
         run: npm run lint
 
+      # FRONTEND OBLIKOVANJE KODE
       - name: Frontend – Prettier
         working-directory: frontend
         run: npm run format:check
 
+  # BUILD: GRADNJA FRONTENDA IN BACKENDA TER ARTEFAKTI
   build:
     name: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
     steps:
+      # PRENOS KODE
       - uses: actions/checkout@v5
 
+      # NODE.JS S PREDPOMNJENJEM NPM
       - uses: actions/setup-node@v5
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
+      # FRONTEND ODVISNOSTI
       - name: Frontend – namesti odvisnosti
         working-directory: frontend
         run: npm ci
 
-      # Na GitHub Pages je aplikacija na podpoti /<ime repozitorija>/; backend je na drugem
-      # naslovu (VITE_API_URL, spremenljivka repozitorija).
+      # BUILD FRONTENDA Z URL BACKENDA IN PODPOTJO ZA PAGES
       - name: Frontend – build
         working-directory: frontend
         env:
           VITE_API_URL: ${{ vars.VITE_API_URL }}
         run: npm run build -- --base="/${{ github.event.repository.name }}/"
 
-      # GitHub Pages ne pozna poti SPA (npr. /katalog), zato ob 404 vrne isto aplikacijo.
+      # SPA POTI NA PAGES PREK 404.HTML
       - name: Frontend – SPA fallback
         working-directory: frontend
         run: cp dist/index.html dist/404.html
 
+      # ARTEFAKT FRONTEND DIST
       - uses: actions/upload-artifact@v5
         with:
           name: frontend-dist
           path: frontend/dist
           retention-days: 7
 
+      # DOCKER BUILDX ZA GRADNJO SLIKE
       - uses: docker/setup-buildx-action@v3
 
-      # Docker sloji (tudi npm ci) se predpomnijo v GitHub Actions cache.
+      # BUILD DOCKER SLIKE BACKENDA S PREDPOMNJENJEM SLOJEV
       - name: Backend – build Docker slike
         uses: docker/build-push-action@v6
         with:
@@ -115,17 +133,20 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # ARTEFAKT DOCKER SLIKA BACKENDA
       - uses: actions/upload-artifact@v5
         with:
           name: backend-image
           path: ${{ runner.temp }}/backend-image.tar
           retention-days: 7
 
+  # TEST: TESTI IN POKRITOST KODE
   test:
     name: test
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
+    # POSTGRESQL ZA BACKEND TESTE
     services:
       db:
         image: postgres:17-alpine
@@ -142,14 +163,17 @@ jobs:
           --health-timeout 5s
           --health-retries 10
 
+    # POVEZAVA NA TESTNO BAZO IN TESTNA SKRIVNOST
     env:
       DATABASE_URL: postgresql://rentaj:rentaj@localhost:5432/rentaj
       TEST_DATABASE_URL: postgresql://rentaj:rentaj@localhost:5432/rentaj_test
       JWT_SECRET: ci-testna-skrivnost
 
     steps:
+      # PRENOS KODE
       - uses: actions/checkout@v5
 
+      # NODE.JS S PREDPOMNJENJEM NPM
       - uses: actions/setup-node@v5
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -158,7 +182,7 @@ jobs:
             backend/package-lock.json
             frontend/package-lock.json
 
-      # @vitest/coverage-v8 se namesti le v CI (--no-save), v različici, ki se ujema z Vitestom.
+      # BACKEND ODVISNOSTI, COVERAGE PAKET IN PRISMA ODJEMALEC
       - name: Backend – namesti odvisnosti
         working-directory: backend
         run: |
@@ -166,11 +190,12 @@ jobs:
           npm install --no-save "@vitest/coverage-v8@$(node -p "require('./node_modules/vitest/package.json').version")"
           npx prisma generate
 
-      # globalSetup ustvari testno bazo in uveljavi migracije.
+      # BACKEND TESTI S POKRITOSTJO
       - name: Backend – testi s pokritostjo
         working-directory: backend
         run: npm test -- --coverage
 
+      # FRONTEND ODVISNOSTI IN COVERAGE PAKET
       - name: Frontend – namesti odvisnosti
         if: ${{ !cancelled() }}
         working-directory: frontend
@@ -178,11 +203,13 @@ jobs:
           npm ci
           npm install --no-save "@vitest/coverage-v8@$(node -p "require('./node_modules/vitest/package.json').version")"
 
+      # FRONTEND TESTI S POKRITOSTJO
       - name: Frontend – testi s pokritostjo
         if: ${{ !cancelled() }}
         working-directory: frontend
         run: npm test -- --coverage
 
+      # ARTEFAKT POROČILO POKRITOSTI BACKENDA
       - uses: actions/upload-artifact@v5
         if: ${{ !cancelled() }}
         with:
@@ -190,6 +217,7 @@ jobs:
           path: backend/coverage
           retention-days: 7
 
+      # ARTEFAKT POROČILO POKRITOSTI FRONTENDA
       - uses: actions/upload-artifact@v5
         if: ${{ !cancelled() }}
         with:
@@ -197,15 +225,18 @@ jobs:
           path: frontend/coverage
           retention-days: 7
 
+  # DEPLOY: NAMESTITEV SAMO OB PUSHU NA MAIN PO USPEŠNIH JOBIH
   deploy:
     name: deploy
     needs: [lint, build, test]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # OKOLJE PRODUCTION Z URL APLIKACIJE
     environment:
       name: production
       url: ${{ steps.pages.outputs.page_url }}
+    # DOVOLJENJA ZA GHCR IN GITHUB PAGES
     permissions:
       contents: read
       packages: write
@@ -213,29 +244,31 @@ jobs:
       id-token: write
 
     steps:
-      # Backend: slika iz joba build → GitHub Container Registry → Render.
+      # PRENOS ARTEFAKTA DOCKER SLIKE
       - uses: actions/download-artifact@v6
         with:
           name: backend-image
           path: ${{ runner.temp }}
 
+      # NALAGANJE SLIKE V DOCKER
       - name: Backend – naloži sliko
         run: docker load --input "${{ runner.temp }}/backend-image.tar"
 
+      # PRIJAVA V GITHUB CONTAINER REGISTRY
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # OBJAVA SLIKE V GHCR
       - name: Backend – objavi sliko v GHCR
         run: |
           docker tag "$BACKEND_IMAGE:${{ github.sha }}" "$BACKEND_IMAGE:latest"
           docker push "$BACKEND_IMAGE:${{ github.sha }}"
           docker push "$BACKEND_IMAGE:latest"
 
-      # Deploy hook z imgURL namesti točno to sliko. Dokler storitev na Renderju ne obstaja
-      # (prvi zagon), secret ni nastavljen in se korak preskoči.
+      # NAMESTITEV BACKENDA NA RENDER PREK DEPLOY HOOKA
       - name: Backend – namesti na Render
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
@@ -247,18 +280,21 @@ jobs:
           slika=$(jq -rn --arg s "$BACKEND_IMAGE:${{ github.sha }}" '$s|@uri')
           curl --fail --silent --show-error -X POST "${RENDER_DEPLOY_HOOK_URL}&imgURL=${slika}"
 
-      # Frontend: dist/ iz joba build → GitHub Pages.
+      # PRENOS ARTEFAKTA FRONTEND DIST
       - uses: actions/download-artifact@v6
         with:
           name: frontend-dist
           path: dist
 
+      # PRIPRAVA GITHUB PAGES
       - uses: actions/configure-pages@v5
 
+      # PAKIRANJE DIST ZA PAGES
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
 
+      # NAMESTITEV FRONTENDA NA GITHUB PAGES
       - name: Frontend – namesti na GitHub Pages
         id: pages
         uses: actions/deploy-pages@v4
