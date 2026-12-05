@@ -160,7 +160,15 @@ Arhitekturne odločitve so zapisane v [docs/adr/](docs/adr/).
 
 Arhitektura CI/CD je zasnovana na podalagi Render-ja za backend, Neon-ja za podatkovno bazo in GitHub Pages za frontend.
 
-Spletna stran je dostopna [TUAKJ](https://leskovar02.github.io/FORK-rentaj-me/) (https://leskovar02.github.io/FORK-rentaj-me/)
+Spletna stran je dostopna [TUKAJ](https://leskovar02.github.io/FORK-rentaj-me/) (https://leskovar02.github.io/FORK-rentaj-me/)
 
 ### Padel PR
 ![Slika padlega PR](docs/img/failed.png)
+
+## Agentno programiranje
+
+__Izbrano orodje:__ Claude Code - Opus 5.5
+
+__Zagon:__ Na voljo sta dva načina zagona: ali preko Claude Code v terminalu ali pa skozi Claude Code extension v VS Code. V glavnem se moramo nahajati v korenskem direktoriju projekta. Preverimo ali je MCP strežnik funkcionalen z ukazom `/mcp` v vnosnem polju od Clauda. Praviloma bi morala biti vzpostavljena strežnika _github_ in _playwright_ z zeleno označbo __Connected__. Za to poskrbi token z imenom `GITHUB_PERSONAL_ACCESS_TOKEN` za povezovanje GitHuba. Dostopamo lahko preko terminala z ukazom `gh auth token` - potrebno je namestiti gh cli. Za delovanje playwrighta je potrebno na računalnik namestiti Node - zagon z `npx`. Agent prebere CLAUDE.md in uvozi navodila iz AGENTS.md, skille naloži samodejno. Ob prvem zagonu Claude Code vpraša ali naj zaupa strežnikom iz `.mcp.json`, kar je potrebno odobriti, sicer se ne zaženejo.
+
+__Pregled datotek__ Agent se zgleduje po AGENTS.md, ki ga vodi po celotni strukturi in "navadah" projekta. Potek dela se načrtuje v `/docs/specs/`, kjer se za vsako uporabniško zgodbo ustvari nova mapa z zaporedno številko implementacije in imenom uporabniške zgodbe. Agent napolni mapo z vsem potrebnim materialom za delo. V primeru Claude Coda imamo dodatno mapo `/.claude/skills`, kamor si agent shranjuje potek dela za ponavljajoča se opravila. V tem primeru za ustvarjanje nove spletne strani in API točke.
