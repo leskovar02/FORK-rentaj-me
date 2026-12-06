@@ -1,6 +1,8 @@
 // Skupni stolpci tabel z rezervacijami za tehnika (Izdano, Zamujene).
 import { Link } from 'react-router';
+import { datumZLetom } from '../utils/datumi.js';
 import { slogGumba } from './slogGumba.js';
+import { ZnackaDolgorocna } from './StatusnaZnacka.jsx';
 
 export const stolpecUporabnika = {
   kljuc: 'uporabnik',
@@ -26,6 +28,25 @@ export const stolpecOpreme = {
       ))}
     </ul>
   ),
+};
+
+// Rok vračila; pri dolgoročni izposoji (US-12) pod njim značka, da tehnik ve, zakaj je rok
+// tako oddaljen.
+export const stolpecRoka = {
+  kljuc: 'rok',
+  oznaka: 'Rok vračila',
+  vrednost: (r) => (
+    <>
+      {datumZLetom(r.do)}
+      {r.dolgorocna && (
+        <span className="mt-1 block">
+          <ZnackaDolgorocna />
+        </span>
+      )}
+    </>
+  ),
+  razvrsti: (r) => r.do,
+  stevilka: true,
 };
 
 export const stolpecVracila = {

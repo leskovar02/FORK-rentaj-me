@@ -10,6 +10,7 @@ import Tabela from '../components/Tabela.jsx';
 import Vsebina from '../components/Vsebina.jsx';
 import {
   stolpecOpreme,
+  stolpecRoka,
   stolpecUporabnika,
   stolpecVracila,
 } from '../components/stolpciRezervacij.jsx';
@@ -28,13 +29,7 @@ const STOLPCI = [
     razvrsti: (r) => r.izdanoOb,
     stevilka: true,
   },
-  {
-    kljuc: 'rok',
-    oznaka: 'Rok vračila',
-    vrednost: (r) => datumZLetom(r.do),
-    razvrsti: (r) => r.do,
-    stevilka: true,
-  },
+  stolpecRoka,
   {
     kljuc: 'status',
     oznaka: 'Status',

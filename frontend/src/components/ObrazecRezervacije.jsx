@@ -1,12 +1,13 @@
-// Obrazec za oddajo rezervacije (US-03, US-04, dokument 07, 5.3). Termin sta prvi in zadnji
-// dan (ADR-0013); trajanje v koledarskih dneh je prikazano ob omejitvi vloge, a odloči API
-// (400 pri poljih ali nad gumbom, 409 nad gumbom z navedenim kosom in terminom).
+// Obrazec za oddajo rezervacije (US-03, US-04, US-12, dokument 07, 5.3). Termin sta prvi in
+// zadnji dan (ADR-0013); trajanje v koledarskih dneh je prikazano ob omejitvi vloge, a odloči API
+// (400 pri poljih ali nad gumbom, 409 nad gumbom z navedenim kosom in terminom). Profesor
+// lahko vklopi dolgoročno izposojo, ki zamenja mejo maxDni z maxDniDolgorocno.
 //
 // kosi: [{ id, naziv, inventarnaStevilka }] – vsi kosi, ki se oddajo skupaj (I-24);
 // termin, onTermin: nadzorovan termin { od, do }, da ga lahko nastavi tudi klik v koledarju;
 // onOdstrani(id): odstrani kos iz izbire; zaklenjen: id kosa, ki ga ni mogoče odstraniti
 // (kos, katerega stran je odprta).
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { mojaPravila } from '../api/pravila.js';
 import { oddajRezervacijo } from '../api/rezervacije.js';
@@ -20,17 +21,22 @@ import Ikona from './Ikona.jsx';
 import NapakaObrazca from './NapakaObrazca.jsx';
 import Polje from './Polje.jsx';
 
-// Namig z omejitvami vloge, ves čas viden pod obrazcem (US-04).
-function NamigVloge({ pravila, steviloIzbranih }) {
+// Najdaljše trajanje v dneh: ob vklopljeni dolgoročni izposoji maxDniDolgorocno (US-12).
+const mejaDni = (pravila, dolgorocna) => (dolgorocna ? pravila?.maxDniDolgorocno : pravila?.maxDni);
+
+// Namig z omejitvami vloge, ves čas viden pod obrazcem (US-04, US-12).
+function NamigVloge({ pravila, steviloIzbranih, dolgorocna }) {
   if (pravila.nalaganje) return <p className="text-sm text-gray-600">Nalaganje omejitev …</p>;
   if (pravila.napaka || !pravila.podatki) return null;
-  const { maxKosov, maxDni, aktivnihKosov } = pravila.podatki;
+  const { maxKosov, aktivnihKosov } = pravila.podatki;
   const prostih = Math.max(maxKosov - aktivnihKosov, 0);
   return (
     <div className="flex gap-2 rounded-osnovni bg-brand-50 px-3 py-2 text-sm text-brand-700">
       <Ikona ime="info" className="mt-0.5" />
       <p className="min-w-0 flex-1">
-        Vaša vloga: največ {steviloKosovBesedilo(maxKosov)}, {steviloDniBesedilo(maxDni)}.
+        Vaša vloga: največ {steviloKosovBesedilo(maxKosov)},{' '}
+        {steviloDniBesedilo(mejaDni(pravila.podatki, dolgorocna))}
+        {dolgorocna && ' (dolgoročno)'}.
         {aktivnihKosov > 0 &&
           ` Trenutno imate ${steviloKosovBesedilo(aktivnihKosov)} v aktivnih rezervacijah, dodate lahko še ${prostih}.`}
         {steviloIzbranih > prostih && ' Izbrali ste več kosov, kot jih še lahko rezervirate.'}
@@ -45,6 +51,8 @@ export default function ObrazecRezervacije({ kosi, termin, onTermin, onOdstrani,
   const { izprazni } = useIzbira();
   const pravila = usePodatki(mojaPravila);
   const [namen, setNamen] = useState('');
+  const [dolgorocna, setDolgorocna] = useState(false);
+  const idPomociDolgorocne = useId();
   const [napake, setNapake] = useState({});
   const [napaka, setNapaka] = useState(null);
   const [posiljanje, setPosiljanje] = useState(false);
@@ -54,7 +62,9 @@ export default function ObrazecRezervacije({ kosi, termin, onTermin, onOdstrani,
     jeVeljavenDatum(od) && jeVeljavenDatum(zadnjiDan) && zadnjiDan >= od
       ? steviloDni(od, zadnjiDan)
       : null;
-  const maxDni = pravila.podatki?.maxDni;
+  // Stikalo vidi, komur ga dovoli backend (pravila.dolgorocna), ne glede na vlogo na frontendu.
+  const lahkoDolgorocno = Boolean(pravila.podatki?.dolgorocna);
+  const maxDni = mejaDni(pravila.podatki, dolgorocna);
 
   async function oddaj(dogodek) {
     dogodek.preventDefault();
@@ -62,7 +72,14 @@ export default function ObrazecRezervacije({ kosi, termin, onTermin, onOdstrani,
     setNapake({});
     setNapaka(null);
     try {
-      await oddajRezervacijo({ kosi: kosi.map((k) => k.id), od, do: zadnjiDan, namen });
+      // Polje dolgorocna le, ko je vklopljeno; backend ima privzeto false.
+      await oddajRezervacijo({
+        kosi: kosi.map((k) => k.id),
+        od,
+        do: zadnjiDan,
+        namen,
+        ...(dolgorocna && { dolgorocna: true }),
+      });
       izprazni();
       obvesti('Rezervacija oddana – čaka na odobritev tehnika');
       navigiraj('/moje-izposoje');
@@ -119,6 +136,28 @@ export default function ObrazecRezervacije({ kosi, termin, onTermin, onOdstrani,
         )}
       </div>
 
+      {lahkoDolgorocno && (
+        // Nativni checkbox z role="switch": tipkovnica in bralnik zaslona delujeta brez dodatne
+        // kode; oznaka obdaja polje, zato je klikna cela vrstica (min. 44 px).
+        <div>
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 font-medium text-gray-900">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={dolgorocna}
+              onChange={(e) => setDolgorocna(e.target.checked)}
+              aria-describedby={idPomociDolgorocne}
+              className="size-5 shrink-0 cursor-pointer accent-brand-600"
+            />
+            Dolgoročna izposoja
+          </label>
+          <p id={idPomociDolgorocne} className="text-sm text-gray-600">
+            Do {steviloDniBesedilo(pravila.podatki.maxDniDolgorocno)}, npr. za izvedbo predmeta
+            skozi semester. Tudi dolgoročno izposojo odobri tehnik.
+          </p>
+        </div>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-2">
         <Polje
           oznaka="Prvi dan"
@@ -158,7 +197,7 @@ export default function ObrazecRezervacije({ kosi, termin, onTermin, onOdstrani,
         pomoc="Na kratko opišite, za kaj potrebujete opremo (npr. predmet ali projekt)."
       />
 
-      <NamigVloge pravila={pravila} steviloIzbranih={kosi.length} />
+      <NamigVloge pravila={pravila} steviloIzbranih={kosi.length} dolgorocna={dolgorocna} />
 
       <NapakaObrazca napaka={napaka} />
 

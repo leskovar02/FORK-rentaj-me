@@ -1,7 +1,7 @@
 // Moje izposoje (US-10, dokument 07, 5.4): zavihka Trenutne in Pretekle, vsaka rezervacija
 // s kosi, terminom, namenom in značko statusa. Zamujena ima rdečo značko s številom dni
 // (izračuna jo API, ADR-0007), zavrnjena razlog in komentar tehnika. Oddano rezervacijo lahko
-// uporabnik po potrditvi prekliče (US-13).
+// uporabnik po potrditvi prekliče (US-13). Dolgoročna izposoja ima značko »Dolgoročna« (US-12).
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { mojeRezervacije, prekliciRezervacijo } from '../api/rezervacije.js';
@@ -12,7 +12,7 @@ import { PotrditvenoOkno } from '../components/PogovornoOkno.jsx';
 import PraznoStanje from '../components/PraznoStanje.jsx';
 import { SkeletTabele } from '../components/Skelet.jsx';
 import { slogGumba } from '../components/slogGumba.js';
-import { ZnackaRezervacije } from '../components/StatusnaZnacka.jsx';
+import { ZnackaDolgorocna, ZnackaRezervacije } from '../components/StatusnaZnacka.jsx';
 import Vsebina from '../components/Vsebina.jsx';
 import Zavihki from '../components/Zavihki.jsx';
 import { usePodatki } from '../hooks/usePodatki.js';
@@ -55,7 +55,8 @@ function KarticaRezervacije({ r, onPreklic }) {
           <p className="font-bold text-gray-900 tabular-nums">{obdobje(r.od, r.do)}</p>
           <Pojasnilo r={r} />
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          {r.dolgorocna && <ZnackaDolgorocna />}
           <ZnackaRezervacije status={r.status} zamujena={r.zamujena} dniZamude={r.dniZamude} />
           {r.status === 'ODDANA' && (
             // Obdobje v imenu, da je gumb pri več oddanih rezervacijah enoličen za bralnike zaslona.

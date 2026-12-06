@@ -24,7 +24,7 @@ Funkcionalnosti zunaj MVP (F8–F13) so implementirane le delno ali niso:
 
 | # | Funkcionalnost | Stanje |
 |---|---|---|
-| F8 | Dolgoročna izposoja za profesorje | ⚠️ le backend (pravilo in preverjanje), v obrazcu ni možnosti |
+| F8 | Dolgoročna izposoja za profesorje | ✅ stikalo *Dolgoročna izposoja* v obrazcu (le profesor), značka »Dolgoročna« na *MojeIzposoje* in seznamih tehnika (US-12, `docs/specs/002-dolgorocna-izposoja/`) |
 | F9 | Preklic rezervacije | ✅ `PATCH /api/rezervacije/:id/preklic`, gumb *Prekliči* na *MojeIzposoje* (US-13, `docs/specs/001-preklic-rezervacije/`) |
 | F10 | Iskanje in filtriranje opreme | ❌ katalog je le razvrščen po kategorijah |
 | F11 | Zapis in razreševanje poškodb | ⚠️ zapis o poškodbi ob vračilu obstaja, razreševanja ni |
@@ -73,7 +73,7 @@ Pregledanih je prvih pet zgodb iz [05-uporabniske-zgodbe.md](05-uporabniske-zgod
 | 2. Preseženo število kosov: 400 s predpisanim sporočilom | ✅ | test »študent s 4 kosi dobi 400 z omejitvijo 3« |
 | 3. Preseženo trajanje: 400 | ✅ | `preveriTrajanje`, test »7 koledarskih dni je dovoljeno, 8 vrne 400« |
 | 4. Pravila se berejo iz `PraviloIzposoje` ob vsaki oddaji | ✅ | test »sprememba pravila velja takoj za naslednjo oddajo« |
-| 5. Asistent nima dolgoročne izposoje, API vrne 403 | ✅ | API vrne 403; možnosti v obrazcu ni (je ni za nobeno vlogo, glej F8) |
+| 5. Asistent nima dolgoročne izposoje, API vrne 403 | ✅ | API vrne 403; stikalo v obrazcu vidi le profesor (F8) |
 
 ### US-05: Odobritev oddane rezervacije ✅
 

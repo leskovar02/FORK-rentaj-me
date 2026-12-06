@@ -1,6 +1,7 @@
 // Podatki rezervacije na seznamih tehnika: uporabnik in vloga, oprema z inventarnimi
-// številkami, termin s trajanjem in namen (US-05).
+// številkami, termin s trajanjem (in značko dolgoročne izposoje, US-12) in namen (US-05).
 import { OZNAKE_VLOG } from '../auth/vloge.js';
+import { ZnackaDolgorocna } from './StatusnaZnacka.jsx';
 import { obdobje, steviloDni } from '../utils/datumi.js';
 import { steviloDniBesedilo } from '../utils/oznake.js';
 
@@ -32,6 +33,11 @@ export default function PodatkiRezervacije({ r, email = false }) {
         <span className="text-sm text-gray-600">
           ({steviloDniBesedilo(steviloDni(r.od, r.do))})
         </span>
+        {r.dolgorocna && (
+          <span className="ml-2 inline-block align-middle">
+            <ZnackaDolgorocna />
+          </span>
+        )}
       </dd>
       <dt className="text-sm text-gray-600">Namen</dt>
       <dd>{r.namen}</dd>

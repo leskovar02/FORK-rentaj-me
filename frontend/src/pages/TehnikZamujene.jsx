@@ -8,13 +8,13 @@ import PraznoStanje from '../components/PraznoStanje.jsx';
 import { SkeletTabele } from '../components/Skelet.jsx';
 import {
   stolpecOpreme,
+  stolpecRoka,
   stolpecUporabnika,
   stolpecVracila,
 } from '../components/stolpciRezervacij.jsx';
 import Tabela from '../components/Tabela.jsx';
 import Vsebina from '../components/Vsebina.jsx';
 import { usePodatki } from '../hooks/usePodatki.js';
-import { datumZLetom } from '../utils/datumi.js';
 import { steviloDniBesedilo } from '../utils/oznake.js';
 
 const nalozZamujene = ({ signal }) => seznamRezervacij({ zamujene: true }, { signal });
@@ -31,13 +31,7 @@ const STOLPCI = [
     ),
   },
   stolpecOpreme,
-  {
-    kljuc: 'rok',
-    oznaka: 'Rok vračila',
-    vrednost: (r) => datumZLetom(r.do),
-    razvrsti: (r) => r.do,
-    stevilka: true,
-  },
+  stolpecRoka,
   {
     kljuc: 'zamuda',
     oznaka: 'Zamuda',

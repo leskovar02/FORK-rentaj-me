@@ -1,4 +1,4 @@
-// Statusne značke (dokument 07, 3.3): besedilo v slovenščini in ikona levo, barva nikoli ne
+// Statusne značke (dokument 07, 3.3) in značka dolgoročne izposoje (US-12): besedilo v slovenščini in ikona levo, barva nikoli ne
 // nosi pomena sama.
 import {
   OZNAKE_STANJ,
@@ -52,6 +52,15 @@ export function ZnackaRezervacije({ status, zamujena = false, dniZamude = 0 }) {
   return (
     <Znacka ton={ton} ikona={ikona}>
       {OZNAKE_STATUSOV_REZERVACIJE[status]}
+    </Znacka>
+  );
+}
+
+// Dolgoročna izposoja (US-12). Ni status, zato je samostojna značka ob statusni.
+export function ZnackaDolgorocna() {
+  return (
+    <Znacka ton="info" ikona="koledar">
+      Dolgoročna
     </Znacka>
   );
 }

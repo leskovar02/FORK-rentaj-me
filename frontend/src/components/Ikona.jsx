@@ -27,6 +27,13 @@ const IKONE = {
       <path d="M12 9v4l2 2M5 3L2 6M19 3l3 3" />
     </>
   ),
+  // Koledar: dolgoročna izposoja.
+  koledar: (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="1" />
+      <path d="M3 10h18M8 3v4M16 3v4" />
+    </>
+  ),
   opozorilo: <path d="M12 3.5L21.5 20h-19L12 3.5zM12 10v4M12 17v.01" />,
   info: (
     <>

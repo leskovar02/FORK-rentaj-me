@@ -136,6 +136,74 @@ describe('POST /api/rezervacije – dolgoročna izposoja', () => {
     const odgovor = await oddaj(piskotek, await zahtevek(1, '2026-11-20', '2026-11-27'));
     expect(odgovor.status).toBe(400);
   });
+
+  it('dolgoročna rezervacija čaka na odobritev tehnika kot standardna', async () => {
+    const { piskotek } = await ustvariUporabnika({ vloga: 'PROFESOR' });
+    const odgovor = await oddaj(
+      piskotek,
+      await zahtevek(1, '2026-11-20', '2027-02-20', { dolgorocna: true }),
+    );
+    expect(odgovor.status).toBe(201);
+    expect(odgovor.body.status).toBe('ODDANA');
+  });
+
+  it('dolgoročna rezervacija ne sme prekrivati zasedenega termina (409)', async () => {
+    const drugi = await ustvariUporabnika({ vloga: 'STUDENT' });
+    const kos = await ustvariKos();
+    // Zaseden le majhen del dolgega termina.
+    await ustvariRezervacijo({
+      uporabnikId: drugi.uporabnik.id,
+      kosi: [kos],
+      status: 'ODOBRENA',
+      ...terminIzDatumov('2027-01-10', '2027-01-12'),
+    });
+    const { piskotek } = await ustvariUporabnika({ vloga: 'PROFESOR' });
+
+    const odgovor = await oddaj(piskotek, {
+      kosi: [kos.id],
+      od: '2026-11-20',
+      do: '2027-03-01',
+      namen: 'Predmet skozi semester',
+      dolgorocna: true,
+    });
+
+    expect(odgovor.status).toBe(409);
+    expect(odgovor.body.sporocilo).toBe(
+      `${kos.naziv} (${kos.inventarnaStevilka}) je zaseden od 10. 1. do 12. 1.`,
+    );
+    expect(await prisma.rezervacija.count()).toBe(1);
+  });
+
+  it('za dolgoročno rezervacijo velja omejitev 20 kosov', async () => {
+    const { uporabnik, piskotek } = await ustvariUporabnika({ vloga: 'PROFESOR' });
+    await aktivniKosi(uporabnik, 19);
+
+    const odgovor = await oddaj(
+      piskotek,
+      await zahtevek(2, '2026-11-20', '2027-02-20', { dolgorocna: true }),
+    );
+
+    expect(odgovor.status).toBe(400);
+    expect(odgovor.body.sporocilo).toBe(
+      'Presežena omejitev: imate 19 aktivnih kosov, dovoljenih je 20.',
+    );
+  });
+
+  it('seznama za profesorja in tehnika vrneta polje dolgorocna', async () => {
+    const profesor = await ustvariUporabnika({ vloga: 'PROFESOR' });
+    const tehnik = await ustvariUporabnika({ vloga: 'TEHNIK' });
+    await oddaj(
+      profesor.piskotek,
+      await zahtevek(1, '2026-11-20', '2027-02-20', { dolgorocna: true }),
+    );
+    await oddaj(profesor.piskotek, await zahtevek(1, '2026-11-20', '2026-11-22'));
+
+    const moje = await api().get('/api/rezervacije/moje').set('Cookie', profesor.piskotek);
+    expect(moje.body.map((r) => r.dolgorocna).sort()).toEqual([false, true]);
+
+    const oddane = await api().get('/api/rezervacije?status=ODDANA').set('Cookie', tehnik.piskotek);
+    expect(oddane.body.map((r) => r.dolgorocna)).toEqual([true, false]);
+  });
 });
 
 describe('POST /api/rezervacije – brez pravila', () => {
