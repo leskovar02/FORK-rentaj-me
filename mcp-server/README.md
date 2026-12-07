@@ -54,11 +54,50 @@ npm install
 npm start          # strežnik čaka na sporočila MCP na stdin; to običajno naredi agent sam
 ```
 
-Ročni preizkus z grafičnim odjemalcem [MCP Inspector](https://github.com/modelcontextprotocol/inspector):
+### Ročni preizkus z MCP Inspector
+
+[MCP Inspector](https://github.com/modelcontextprotocol/inspector) je grafični odjemalec v
+brskalniku. Strežnik zažene sam in omogoča ročno klicanje orodij in branje virov. Strežniku ne
+posreduje tvojih okoljskih spremenljivk, ampak le osnovne (npr. `PATH`), zato jih podaj z `-e`.
+V novejših različicah (v2) je seja s strežnikom iz ukazne vrstice »Read-only session« in
+spremenljivk v vmesniku ni mogoče vpisati.
+
+Ukaz zaženi v mapi `mcp-server/`. Zapis spremenljivk je odvisen od terminala:
+
+**PowerShell**
+
+```powershell
+npx @modelcontextprotocol/inspector -e "RENTAJ_API_URL=$env:RENTAJ_API_URL" -e "RENTAJ_AGENT_EMAIL=$env:RENTAJ_AGENT_EMAIL" -e "RENTAJ_AGENT_GESLO=$env:RENTAJ_AGENT_GESLO" node src/index.js
+```
+
+**Command Prompt (cmd)**
+
+```cmd
+npx @modelcontextprotocol/inspector -e RENTAJ_API_URL=%RENTAJ_API_URL% -e RENTAJ_AGENT_EMAIL=%RENTAJ_AGENT_EMAIL% -e RENTAJ_AGENT_GESLO=%RENTAJ_AGENT_GESLO% node src/index.js
+```
+
+**Git Bash, Linux, macOS**
 
 ```bash
-npx @modelcontextprotocol/inspector node src/index.js
+npx @modelcontextprotocol/inspector -e RENTAJ_API_URL="$RENTAJ_API_URL" -e RENTAJ_AGENT_EMAIL="$RENTAJ_AGENT_EMAIL" -e RENTAJ_AGENT_GESLO="$RENTAJ_AGENT_GESLO" node src/index.js
 ```
+
+Inspector izpiše naslov `http://127.0.0.1:6274?MCP_INSPECTOR_API_TOKEN=…` in odpre brskalnik.
+Strežnik mora biti v stanju **Connected**, v **Server Console** pa se izpiše »MCP strežnik
+Rentaj.me teče (stdio).«. Orodja kličeš pod **Tools**, vire bereš pod **Resources**.
+`oddaj_rezervacijo` in `preklici_rezervacijo` zares spremenita bazo.
+
+Pogoste težave:
+
+| Napaka | Vzrok in rešitev |
+|---|---|
+| `Manjkajoče ali napačne okoljske spremenljivke` in pod njo `RENTAJ_API_URL mora biti URL` | Spremenljivke niso podane z `-e` ali pa so prazne. Če je bil terminal odprt, preden si jih nastavila, odpri novega. Če ukaz zapis `$env:…` posreduje dobesedno, si v cmd ali Git Bash, ne v PowerShell; uporabi ukaz za svoj terminal. |
+| `Cannot find module 'C:\Users\…\src\index.js'` | Ukaz ni zagnan v mapi `mcp-server/`. Najprej `cd` vanjo ali podaj absolutno pot do `src/index.js`. |
+| `PORT IS IN USE at http://127.0.0.1:6274` | Prejšnji Inspector še teče. V njegovem terminalu pritisni `Ctrl+C`. |
+| `Prijava agenta ni uspela` (ob prvem klicu orodja ali vira) | Strežnik se v backend prijavi šele ob prvi zahtevi. Geslo je napačno, račun ne obstaja ali je deaktiviran; preveri ga na strani Uporabniki. Če piše `fetch failed`, backend ne teče (`docker compose up -d`). |
+
+V cmd lahko geslo s posebnimi znaki (`&`, `^`, `%`, `!`) pokvari ukaz; takrat uporabi PowerShell.
+Pri `-e` je geslo med delovanjem Inspectorja vidno v seznamu procesov tvojega računalnika.
 
 ### Konfiguracija agenta
 
