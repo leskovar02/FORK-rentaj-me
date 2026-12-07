@@ -173,3 +173,10 @@ __Izbrano orodje:__ Claude Code - Opus 5.5
 __Zagon:__ Na voljo sta dva načina zagona: ali preko Claude Code v terminalu ali pa skozi Claude Code extension v VS Code. V glavnem se moramo nahajati v korenskem direktoriju projekta. Preverimo ali je MCP strežnik funkcionalen z ukazom `/mcp` v vnosnem polju od Clauda. Praviloma bi morala biti vzpostavljena strežnika _github_ in _playwright_ z zeleno označbo __Connected__. Za to poskrbi token z imenom `GITHUB_PERSONAL_ACCESS_TOKEN` za povezovanje GitHuba. Dostopamo lahko preko terminala z ukazom `gh auth token` - potrebno je namestiti gh cli. Za delovanje playwrighta je potrebno na računalnik namestiti Node - zagon z `npx`. Agent prebere CLAUDE.md in uvozi navodila iz AGENTS.md, skille naloži samodejno. Ob prvem zagonu Claude Code vpraša ali naj zaupa strežnikom iz `.mcp.json`, kar je potrebno odobriti, sicer se ne zaženejo.
 
 __Pregled datotek__ Agent se zgleduje po AGENTS.md, ki ga vodi po celotni strukturi in "navadah" projekta. Potek dela se načrtuje v `/docs/specs/`, kjer se za vsako uporabniško zgodbo ustvari nova mapa z zaporedno številko implementacije in imenom uporabniške zgodbe. Agent napolni mapo z vsem potrebnim materialom za delo. V primeru Claude Coda imamo dodatno mapo `/.claude/skills`, kamor si agent shranjuje potek dela za ponavljajoča se opravila. V tem primeru za ustvarjanje nove spletne strani in API točke.
+
+__MCP strežnik Rentaj.me:__ V mapi `mcp-server/` je lasten MCP strežnik, prek katerega agent uporablja aplikacijo (iskanje opreme, rezervacije). Navodila so v [mcp-server/README.md](mcp-server/README.md). Za ročni preizkus z MCP Inspector v Command Prompt (cmd), z nastavljenimi okoljskimi spremenljivkami `RENTAJ_*`:
+
+```cmd
+cd mcp-server
+npx @modelcontextprotocol/inspector -e RENTAJ_API_URL=%RENTAJ_API_URL% -e RENTAJ_AGENT_EMAIL=%RENTAJ_AGENT_EMAIL% -e RENTAJ_AGENT_GESLO=%RENTAJ_AGENT_GESLO% node src/index.js
+```
