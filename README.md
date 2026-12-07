@@ -26,6 +26,7 @@ Spletni sistem za izposojo opreme na oddelku za tehniko.
 ```
 ├── frontend/   # React aplikacija
 ├── backend/    # Express REST API
+├── mcp-server/ # MCP strežnik za kodirne agente (glej mcp-server/README.md)
 ├── .github/    # CI/CD (GitHub Actions)
 └── docs/       # dokumentacija projekta
 ```
